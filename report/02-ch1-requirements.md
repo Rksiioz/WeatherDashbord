@@ -41,11 +41,11 @@ API повертає погодні умови у вигляді числови�
 
 | Рівень | Технології | Версія |
 |---|---|---|
-| Інтерфейс | Vue (Composition API, однофайлові компоненти) | ⟦ДАНІ: версія Vue⟧ |
-| Збирання | Vite | ⟦ДАНІ: версія Vite⟧ |
+| Інтерфейс | Vue (Composition API, однофайлові компоненти) | 3.5.47 |
+| Збирання | Vite | 8.4.4 |
 | Джерело даних | Open-Meteo Forecast API, Geocoding API | v1 |
-| Модульні тести | Vitest, @vitest/coverage-v8 | ⟦ДАНІ: версія Vitest⟧ |
-| Статичний аналіз | ESLint, eslint-plugin-vue | ⟦ДАНІ: версія ESLint⟧ |
+| Модульні тести | Vitest, @vitest/coverage-v8 | 5.1.2 |
+| Статичний аналіз | ESLint, eslint-plugin-vue | 10.17.0 / 10.13.0 |
 | Середовище збирання | Node.js (образ node:22-alpine) | 22 |
 | Вебсервер | NGINX (образ nginx:alpine) | ⟦ДАНІ: версія NGINX⟧ |
 
