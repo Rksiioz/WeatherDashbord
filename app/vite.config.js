@@ -17,12 +17,11 @@ export default defineConfig({
     },
   },
   test: {
-    passWithNoTests: true,
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{js,vue}'],
       exclude: ['src/**/*.test.js', 'src/**/__fixtures__/**', 'src/main.js'],
-      reporter: ['text', 'html', 'json-summary'],
+      reporter: [['text', { skipFull: false }], 'html', 'json-summary'],
     },
   },
 })
