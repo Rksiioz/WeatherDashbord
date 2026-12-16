@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>Open-Meteo тест</title>
+  <style>
+    body { font-family: sans-serif; max-width: 480px; margin: 40px auto; }
+    input, button { font-size: 16px; padding: 6px; }
+    pre { background: #f4f4f4; padding: 10px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <h1>Погода</h1>
+  <form id="form">
+    <input id="city" value="Львів">
+    <button>Показати</button>
+  </form>
+  <h2 id="result"></h2>
+  <pre id="raw"></pre>
+
+  <script>
+    const form = document.getElementById('form');
+    const result = document.getElementById('result');
+    const raw = document.getElementById('raw');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      result.textContent = 'Завантаження...';
+      raw.textContent = '';
+
+      try {
+        const name = document.getElementById('city').value;
+        const geo = await fetch(
+          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=uk`
+        ).then(r => r.json());
+
+        if (!geo.results) {
+          result.textContent = 'Місто не знайдено';
+          return;
+        }
+
+        const { name: cityName, country, latitude, longitude } = geo.results[0];
+        const weather = await fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
+          `&current=temperature_2m,wind_speed_10m&timezone=auto`
+        ).then(r => r.json());
+
+        const c = weather.current;
+        result.textContent = `${cityName}, ${country}: ${c.temperature_2m} °C, вітер ${c.wind_speed_10m} км/год`;
+        raw.textContent = JSON.stringify(weather, null, 2);
+      } catch (err) {
+        result.textContent = 'Помилка: ' + err.message;
+      }
+    });
+  </script>
+</body>
+</html>

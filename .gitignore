@@ -1,0 +1,26 @@
+# dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# local env and deploy state
+.env
+.env.*
+!.env.example
+deploy/.deployed_tag
+
+# local editor and tool settings
+.vscode/
+.idea/
+
+# personal planning notes
+TODO.md
+DONE.md
+
+# course materials not part of the project
+guide.pdf
+example*.docx
+
+# OS
+.DS_Store
+Thumbs.db
