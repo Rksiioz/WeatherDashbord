@@ -19,6 +19,7 @@ export default defineConfig({
   test: {
     coverage: {
       provider: 'v8',
+      reportOnFailure: true,
       include: ['src/**/*.{js,vue}'],
       exclude: ['src/**/*.test.js', 'src/**/__fixtures__/**', 'src/main.js'],
       reporter: [['text', { skipFull: false }], 'html', 'json-summary'],
