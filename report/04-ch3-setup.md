@@ -235,7 +235,7 @@ weather-dashboard-web-1   local/weather-dashboard:latest   Up 5 seconds (healthy
 
 Синтаксис конвеєра перевірено утилітою actionlint, а скрипт розгортання утилітою shellcheck. Обидві утиліти запускалися з Docker-образів і після одного виправлення зауважень не мали: змінну циклу в smoke-тесті, яка ніде не використовувалася, замінено на `_`.
 
-⟦СКРІНШОТ: успішний запуск конвеєра, три задачі → images/fig-3-1-pipeline-run.png⟧
+![](images/fig-3-1-pipeline-run.png)
 
 *Рис. 3.1. Успішний запуск конвеєра в GitHub Actions*
 
