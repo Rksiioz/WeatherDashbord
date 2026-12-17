@@ -116,6 +116,15 @@ onMounted(() => {
         Знайдіть місто, щоб побачити поточну погоду й прогноз на 5 днів.
       </p>
     </main>
+
+    <footer class="footer">
+      Дані про погоду:
+      <a
+        href="https://open-meteo.com/"
+        target="_blank"
+        rel="noopener"
+      >Open-Meteo.com</a>
+    </footer>
   </div>
 </template>
 
@@ -184,5 +193,16 @@ onMounted(() => {
 
 .status--error p {
   margin: 0 0 0.5rem;
+}
+
+.footer {
+  margin-top: 2rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.footer a {
+  color: var(--accent);
 }
 </style>

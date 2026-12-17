@@ -162,6 +162,18 @@ onMounted(() => {
         Знайдіть місто, щоб побачити поточну погоду й прогноз на 5 днів.
       </p>
     </main>
+
+    <!-- Data source credit. Open-Meteo publishes its data under the CC BY 4.0
+         licence, which requires attribution. rel="noopener" stops the opened
+         tab from accessing this page through window.opener. -->
+    <footer class="footer">
+      Дані про погоду:
+      <a
+        href="https://open-meteo.com/"
+        target="_blank"
+        rel="noopener"
+      >Open-Meteo.com</a>
+    </footer>
   </div>
 </template>
 
@@ -237,5 +249,17 @@ onMounted(() => {
 
 .status--error p {
   margin: 0 0 0.5rem;
+}
+
+/* Small muted line at the bottom of the page. */
+.footer {
+  margin-top: 2rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.footer a {
+  color: var(--accent);
 }
 </style>
