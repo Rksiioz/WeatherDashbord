@@ -117,8 +117,18 @@ jobs:
         with:
           clean: false
 
-      - name: Deploy ${{ github.sha }}
+      - name: Deploy ${{ github.sha }} (Linux)
+        if: runner.os != 'Windows'
         shell: bash
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
         run: deploy/deploy.sh "$GITHUB_SHA"
+
+      # On Windows the first "bash" in PATH may be WSL's bash.exe,
+      # so Git Bash is called by its full path.
+      - name: Deploy ${{ github.sha }} (Windows, Git Bash)
+        if: runner.os == 'Windows'
+        shell: powershell
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: '& "$env:ProgramFiles\Git\bin\bash.exe" deploy/deploy.sh $env:GITHUB_SHA'
