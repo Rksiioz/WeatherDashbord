@@ -24,4 +24,3 @@ example*.docx
 # OS
 .DS_Store
 Thumbs.db
-report/*.docx

@@ -58,12 +58,9 @@ flowchart LR
 |---|---|
 | `app/` | Застосунок Vue: компоненти, логіка в `src/lib/`, модульні тести й фікстури |
 | `Dockerfile`, `nginx.conf`, `.dockerignore` | Робочий образ |
-| `Dockerfile.naive` | Одноетапний образ, лише для порівняння розміру |
 | `compose.yaml` | Запуск контейнера локально й на машині розгортання |
 | `deploy/deploy.sh` | Розгортання тегу з перевіркою працездатності й відкатом |
 | `.github/workflows/ci-cd.yml` | Конвеєр CI/CD |
-| `docs/` | [`SETUP.md`](docs/SETUP.md), [`RUNNER.md`](docs/RUNNER.md), [`METRICS.md`](docs/METRICS.md), [`PROBLEMS.md`](docs/PROBLEMS.md), скріншоти |
-| `report/` | Пояснювальна записка в Markdown |
 
 ## Запуск локально
 
@@ -114,7 +111,16 @@ docker run --rm -p 8080:80 rksiioz/weather-dashboard:latest
 
 ## Розгортання і відкат
 
-Машина розгортання — будь-який комп'ютер з Linux або Windows, де встановлено Docker і агент GitHub Actions. Покрокове встановлення агента описано в [`docs/RUNNER.md`](docs/RUNNER.md), порядок першого налаштування в [`docs/SETUP.md`](docs/SETUP.md).
+Машина розгортання — будь-який комп'ютер з Linux або Windows, де встановлено Docker і агент GitHub Actions (self-hosted runner). Агент сам підключається до GitHub вихідним з'єднанням HTTPS, тому публічна IP-адреса не потрібна. Образ на Docker Hub публічний, тож вхід у реєстр на цій машині не потрібен.
+
+Встановлення агента:
+
+1. Встановити Docker з Compose (на Windows — Docker Desktop і Git for Windows: конвеєр викликає `C:\Program Files\Git\bin\bash.exe`).
+2. У GitHub відкрити Settings → Actions → Runners → **New self-hosted runner**, вибрати ОС і виконати показані команди. Вони завантажують агент і реєструють його: `./config.sh` (Linux) або `.\config.cmd` (Windows) з адресою репозиторію й одноразовим токеном.
+3. Запустити агент: `./run.sh` або `.\run.cmd`, або встановити його як сервіс. На Windows сервіс має працювати від облікового запису користувача, який входить до групи `docker-users`.
+4. Перевірити, що агент має статус **Idle** у Settings → Actions → Runners. Комп'ютер не повинен засинати, поки очікується розгортання.
+
+Агент сам завантажує код у свій робочий каталог (`_work/<repo>/<repo>`), окремо клонувати репозиторій не потрібно.
 
 `deploy/deploy.sh <тег>` робить таке:
 
@@ -134,12 +140,10 @@ DOCKERHUB_USERNAME=<логін> deploy/deploy.sh <sha-коміту>
 
 ## Результати
 
-Перевірено три сценарії (скріншоти в `docs/screenshots/`):
+Перевірено три сценарії:
 
 | Сценарій | Результат |
 |---|---|
 | Push зі зміною | Усі задачі зелені, нова версія працює через 71–76 с після push |
 | Помилка в коді | 2 з 16 тестів упали, publish і deploy пропущено |
 | Несправний реліз | Контейнер `unhealthy`, автоматичний відкат за 12 с, задача deploy червона |
-
-Розміри образів, тривалість конвеєра з холодним і теплим кешем та інші вимірювання наведено в [`docs/METRICS.md`](docs/METRICS.md), проблеми налагодження в [`docs/PROBLEMS.md`](docs/PROBLEMS.md).
