@@ -1,61 +1,56 @@
 <script setup>
-import { onMounted, ref, watch } from 'vue'
-import CurrentWeather from './components/CurrentWeather.vue'
-import ForecastList from './components/ForecastList.vue'
-import RecentCities from './components/RecentCities.vue'
-import SearchBar from './components/SearchBar.vue'
-import { ApiError, getForecast } from './lib/api.js'
-import { addRecent, loadRecent, saveRecent } from './lib/history.js'
-import { loadUnit, saveUnit } from './lib/settings.js'
+import { onMounted, ref, watch } from "vue";
+import CurrentWeather from "./components/CurrentWeather.vue";
+import ForecastList from "./components/ForecastList.vue";
+import RecentCities from "./components/RecentCities.vue";
+import SearchBar from "./components/SearchBar.vue";
+import { ApiError, getForecast } from "./lib/api.js";
+import { addRecent, loadRecent, saveRecent } from "./lib/history.js";
+import { loadUnit, saveUnit } from "./lib/settings.js";
 
-const unit = ref(loadUnit())
-const recent = ref(loadRecent())
-const city = ref(null)
-const forecast = ref(null)
-const loading = ref(false)
-const error = ref('')
+const unit = ref(loadUnit());
+const recent = ref(loadRecent());
+const city = ref(null);
+const forecast = ref(null);
+const loading = ref(false);
+const error = ref("");
 
-let lastRequest = 0
+let lastRequest = 0;
 
-watch(unit, (value) => saveUnit(value))
+watch(unit, (value) => saveUnit(value));
 
 async function selectCity(selected) {
-  city.value = selected
-  forecast.value = null
-  error.value = ''
-  loading.value = true
-  recent.value = addRecent(recent.value, selected)
-  saveRecent(recent.value)
+  city.value = selected;
+  forecast.value = null;
+  error.value = "";
+  loading.value = true;
+  recent.value = addRecent(recent.value, selected);
+  saveRecent(recent.value);
 
-  const request = ++lastRequest
+  const request = ++lastRequest;
   try {
-    const result = await getForecast(selected.latitude, selected.longitude)
-    if (request === lastRequest) forecast.value = result
+    const result = await getForecast(selected.latitude, selected.longitude);
+    if (request === lastRequest) forecast.value = result;
   } catch (e) {
     if (request === lastRequest) {
-      error.value = e instanceof ApiError ? e.message : 'Не вдалося отримати прогноз'
+      error.value =
+        e instanceof ApiError ? e.message : "Не вдалося отримати прогноз";
     }
   } finally {
-    if (request === lastRequest) loading.value = false
+    if (request === lastRequest) loading.value = false;
   }
 }
 
 onMounted(() => {
-  if (recent.value.length) selectCity(recent.value[0])
-})
+  if (recent.value.length) selectCity(recent.value[0]);
+});
 </script>
 
 <template>
   <div class="page">
     <header class="header">
-      <h1 class="header__title">
-        Погодна
-      </h1>
-      <div
-        class="units"
-        role="group"
-        aria-label="Одиниці температури"
-      >
+      <h1 class="header__title">Погодна панель</h1>
+      <div class="units" role="group" aria-label="Одиниці температури">
         <button
           v-for="u in ['C', 'F']"
           :key="u"
@@ -76,52 +71,29 @@ onMounted(() => {
         @select="selectCity"
       />
 
-      <p
-        v-if="loading"
-        class="status"
-        aria-live="polite"
-      >
+      <p v-if="loading" class="status" aria-live="polite">
         Завантаження прогнозу…
       </p>
-      <div
-        v-else-if="error"
-        class="status status--error"
-        role="alert"
-      >
+      <div v-else-if="error" class="status status--error" role="alert">
         <p>{{ error }}</p>
-        <button
-          type="button"
-          @click="selectCity(city)"
-        >
+        <button type="button" @click="selectCity(city)">
           Спробувати ще раз
         </button>
       </div>
       <template v-else-if="forecast">
-        <CurrentWeather
-          :city="city"
-          :current="forecast.current"
-          :unit="unit"
-        />
-        <ForecastList
-          :daily="forecast.daily"
-          :unit="unit"
-        />
+        <CurrentWeather :city="city" :current="forecast.current" :unit="unit" />
+        <ForecastList :daily="forecast.daily" :unit="unit" />
       </template>
-      <p
-        v-else
-        class="status"
-      >
+      <p v-else class="status">
         Знайдіть місто, щоб побачити поточну погоду й прогноз на 5 днів.
       </p>
     </main>
 
     <footer class="footer">
       Дані про погоду:
-      <a
-        href="https://open-meteo.com/"
-        target="_blank"
-        rel="noopener"
-      >Open-Meteo.com</a>
+      <a href="https://open-meteo.com/" target="_blank" rel="noopener"
+        >Open-Meteo.com</a
+      >
     </footer>
   </div>
 </template>
@@ -166,7 +138,7 @@ onMounted(() => {
   border-left: 0;
 }
 
-.units button[aria-pressed='true'] {
+.units button[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
