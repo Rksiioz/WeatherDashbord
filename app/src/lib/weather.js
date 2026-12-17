@@ -58,7 +58,7 @@ export function parseDaily(json) {
 }
 
 export function celsiusToFahrenheit(c) {
-  return (c * 9) / 5
+  return (c * 9) / 5 + 32
 }
 
 export function formatTemp(celsius, unit = 'C') {
