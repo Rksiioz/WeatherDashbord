@@ -51,7 +51,7 @@ onMounted(() => {
   <div class="page">
     <header class="header">
       <h1 class="header__title">
-        Погодна панель
+        Погодна
       </h1>
       <div
         class="units"
