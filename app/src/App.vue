@@ -27,8 +27,6 @@ async function selectCity(selected) {
   recent.value = addRecent(recent.value, selected)
   saveRecent(recent.value)
 
-  // If the user picks another city before this response arrives,
-  // the older response must not overwrite the newer one.
   const request = ++lastRequest
   try {
     const result = await getForecast(selected.latitude, selected.longitude)
