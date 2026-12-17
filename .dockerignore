@@ -1,0 +1,17 @@
+# Only app/ and nginx.conf are needed to build the image.
+**/node_modules
+**/dist
+**/coverage
+.git
+.github
+app-commented
+deploy
+docs
+playground
+report
+*.md
+*.pdf
+*.docx
+Dockerfile*
+compose.yaml
+.dockerignore

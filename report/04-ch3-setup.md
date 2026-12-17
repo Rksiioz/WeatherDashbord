@@ -93,11 +93,110 @@ Vitest використовує конфігурацію Vite, тому окре
 
 ## 3.3. Контейнеризація застосунку
 
-<!-- Після кроків 6.1–6.3: Dockerfile з двох етапів; порядок COPY package*.json → npm ci → COPY . → build і як він впливає на кеш шарів; HEALTHCHECK через wget /healthz. nginx.conf: try_files, /assets/ immutable, gzip, location /api/... з resolver і змінною, /healthz. .dockerignore. Лістинг 3.3: Dockerfile. Лістинг 3.4: фрагмент nginx.conf з проксі. -->
+Образ збирається за `Dockerfile` з двох етапів (лістинг 3.3) [@docker-multistage]. Етап `build` базується на `node:22-alpine`. Спочатку в нього копіюються лише `package.json` і `package-lock.json`, далі виконується `npm ci`, і тільки після цього копіюється решта коду та запускається `npm run build`. Docker повторно використовує шар, якщо не змінилися ні інструкція, ні скопійовані нею файли. Тому, доки залежності ті самі, шар з `npm ci` береться з кешу, хоч би скільки змінювався код застосунку.
+
+Лістинг 3.3 – Dockerfile (без коментарів)
+
+```dockerfile
+FROM node:22-alpine AS build
+WORKDIR /app
+COPY app/package.json app/package-lock.json ./
+RUN npm ci
+COPY app/ ./
+RUN npm run build
+
+FROM nginx:1.31-alpine AS runtime
+ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
+RUN rm /etc/nginx/conf.d/default.conf
+COPY nginx.conf /etc/nginx/templates/default.conf.template
+COPY --from=build /app/dist /usr/share/nginx/html
+EXPOSE 80
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
+  CMD wget -q --spider http://127.0.0.1/healthz || exit 1
+```
+
+Вплив порядку інструкцій перевірено на локальній машині. Збирання без кешу (`docker build --no-cache`) тривало 5,2–5,5 с, з них 2,5 с зайняв `npm ci`, який встановив 149 пакетів. Після зміни одного файлу стилів образ зібрався за 1,3–1,6 с, а крок `npm ci` у журналі позначено як `CACHED`. Базові образи на той момент уже були завантажені, тож ці цифри не враховують часу на завантаження з мережі.
+
+Етап `runtime` базується на `nginx:1.31-alpine` і отримує з першого етапу лише каталог `dist`. Тег образу NGINX зафіксовано до мінорної версії, щоб збирання не змінилося само собою після виходу NGINX 1.32, але виправлення в межах 1.31 надходили. У готовому образі немає Node.js: команда `command -v node` у контейнері нічого не знаходить. Каталог `/usr/share/nginx/html` містить лише `index.html`, іконку, два файли в `assets/` і стандартну сторінку помилки `50x.html` з базового образу.
+
+Інструкція `HEALTHCHECK` кожні 10 с запитує `/healthz` утилітою `wget`, яка вже є в Alpine у складі BusyBox, тож нічого доустановлювати не треба. Якщо три перевірки поспіль не вкладаються в 3 с або завершуються помилкою, контейнер отримує статус `unhealthy`. Перші 5 с після старту невдалі перевірки не враховуються.
+
+Контекстом збирання є весь репозиторій, але `.dockerignore` залишає з нього тільки `app/` і `nginx.conf`. Виключено `node_modules`, `dist` і `coverage`: залежності встановлюються в образі заново під Linux, а локальні, встановлені під Windows, туди не потрапляють. Так само виключено документацію, записку, `app-commented/` і каталог `.git`.
+
+Конфігурацію NGINX скопійовано в образ як шаблон `/etc/nginx/templates/default.conf.template`. Під час старту контейнера скрипт офіційного образу NGINX обробляє шаблони утилітою `envsubst` і записує результат у `/etc/nginx/conf.d/`. Змінна `NGINX_ENTRYPOINT_LOCAL_RESOLVERS` вмикає ще один скрипт образу: він читає адреси DNS-серверів з `/etc/resolv.conf` контейнера й підставляє їх у директиву `resolver`. Завдяки цьому в конфігурації немає жорстко заданого DNS-сервера. У мережі Docker Compose директива отримала адресу вбудованого DNS Docker `127.0.0.11`, а в контейнері, запущеному командою `docker run`, адресу DNS хоста `192.168.65.7`.
+
+Проксування до Open-Meteo налаштовано окремим блоком `location` для кожного API (лістинг 3.4). Ім'я хоста записано в змінну, тому NGINX розв'язує його під час запиту, а не під час старту (підрозділ 2.5). Коли в `proxy_pass` є змінні, NGINX не додає до адреси рядок запиту автоматично, тож параметри передаються явно через `$is_args$args`. Директива `proxy_ssl_server_name` вмикає передачу імені сервера (SNI) під час TLS-з'єднання. Перевірку сертифіката Open-Meteo NGINX за замовчуванням не виконує, тому її ввімкнено директивою `proxy_ssl_verify` з набором кореневих сертифікатів Alpine.
+
+Лістинг 3.4 – Проксування запитів прогнозу в nginx.conf
+
+```nginx
+resolver ${NGINX_LOCAL_RESOLVERS} valid=300s ipv6=off;
+resolver_timeout 5s;
+
+location = /api/forecast {
+    set $upstream_host api.open-meteo.com;
+    proxy_pass https://$upstream_host/v1/forecast$is_args$args;
+    proxy_ssl_server_name on;
+    proxy_ssl_verify on;
+    proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+    proxy_ssl_verify_depth 3;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 10s;
+}
+```
+
+Перший запуск з увімкненою перевіркою сертифіката закінчився відповіддю 502 і помилкою `unable to get local issuer certificate` у журналі. Директива `proxy_ssl_verify_depth` за замовчуванням дорівнює 1, а ланцюжок сертифікатів Open-Meteo довший. Після встановлення глибини 3 запити пройшли (табл. 3.2).
+
+Решта конфігурації відповідає підрозділу 2.5. Результати перевірки зібраного контейнера наведено в табл. 3.1.
+
+*Таблиця 3.1*
+
+**Перевірка контейнера після збирання**
+
+| Запит | Очікувано | Отримано |
+|---|---|---|
+| `GET /healthz` | 200, тіло `ok` | 200, `ok` |
+| `GET /` | 200, `index.html` з `Cache-Control: no-cache` | 200, `no-cache` |
+| `GET /some/route` (маршрут без файлу) | 200, `index.html` | 200 |
+| `GET /assets/index-….js` | 200, `Cache-Control: public, max-age=31536000, immutable`, стиснення gzip | 200, обидва заголовки є |
+| `GET /assets/nope.js` | 404 замість `index.html` | 404 |
+| `GET /api/geocoding?name=Львів…` | 200 від Open-Meteo | 200 за 0,14 с |
+| `GET /api/forecast?latitude=49.84…` | 200 від Open-Meteo | 200 за 0,16 с |
+| `GET /api/forecast?latitude=999…` | 400 від Open-Meteo без змін | 400 з текстом помилки API |
+| Статус контейнера | `healthy` | `Up 16 seconds (healthy)` |
 
 ## 3.4. Опис запуску засобами Docker Compose
 
-<!-- Після кроків 6.5–6.6: compose.yaml (image з ${TAG:-latest}, порт 8080:80, restart). Перевірка локально: docker compose up, docker ps зі статусом healthy, перевірка роботи без інтернету. Лістинг або скріншот виводу. -->
+Запуск контейнера описано у файлі `compose.yaml` (лістинг 3.5) [@compose-docs].
+
+Лістинг 3.5 – Файл compose.yaml
+
+```yaml
+name: weather-dashboard
+
+services:
+  web:
+    image: ${DOCKERHUB_USERNAME:-local}/weather-dashboard:${TAG:-latest}
+    build: .
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+```
+
+Ім'я образу складається зі змінних середовища. На машині розгортання скрипт `deploy.sh` задає `DOCKERHUB_USERNAME` і `TAG`, і Compose завантажує з Docker Hub конкретну версію. Якщо змінних немає, використовується локальне ім'я `local/weather-dashboard:latest`, а розділ `build` дозволяє Compose зібрати такий образ з вихідного коду. Через це для демонстрації на чистій машині досить клонувати репозиторій і виконати `docker compose up`, без облікового запису Docker Hub. Назву проєкту задано явно, тож контейнер називається `weather-dashboard-web-1` незалежно від того, в який каталог клоновано репозиторій. Політика `restart: unless-stopped` піднімає контейнер після перезавантаження машини чи збою, але не після ручної зупинки.
+
+Команда `docker compose up -d --wait` зібрала образ, запустила контейнер і завершилася, коли він став здоровим. Шари образу вже були в кеші, тому весь запуск зайняв 8 с. Стан контейнера показано в лістингу 3.6.
+
+Лістинг 3.6 – Вивід команди docker compose ps
+
+```
+NAME                      IMAGE                            STATUS                   PORTS
+weather-dashboard-web-1   local/weather-dashboard:latest   Up 5 seconds (healthy)   0.0.0.0:8080->80/tcp
+```
+
+Після запуску застосунок перевірено в браузері через NGINX: пошук міста, вибір серед кількох результатів, прогноз, перемикання на °F і повторне відкриття сторінки зі збереженою історією. Окремо перевірено стан помилки: коли запити до `/api/forecast` заблоковано, застосунок показує повідомлення «Не вдалося з'єднатися із сервером погоди» і кнопку «Спробувати ще раз». Після зняття блокування ця кнопка завантажує прогноз.
+
+Роботу без інтернету перевірено запуском контейнера з параметром `--network none`. NGINX стартував, контейнер отримав статус `healthy`, головна сторінка й `/healthz` відповідали. Запит до `/api/forecast` через 5 с (значення `resolver_timeout`) завершився відповіддю 502, а в журналі NGINX з'явився запис `api.open-meteo.com could not be resolved`. Отже, недоступність Open-Meteo не заважає запуску контейнера й не впливає на перевірку працездатності.
 
 ## 3.5. Конвеєр безперервної інтеграції
 
@@ -115,12 +214,14 @@ Vitest використовує конфігурацію Vite, тому окре
 
 <!-- Переносимо записи з docs/PROBLEMS.md. Лише реальні проблеми. -->
 
-У табл. 3.1 наведено проблеми, що виникли під час налагодження, та способи їх вирішення. Більшість із них пов'язана з особливостями операційної системи, версіями інструментів і налаштуваннями.
+У табл. 3.2 наведено проблеми, що виникли під час налагодження, та способи їх вирішення.
 
-*Таблиця 3.1*
+*Таблиця 3.2*
 
 **Проблеми налагодження та їх вирішення**
 
 | № | Проблема | Причина | Рішення |
 |---|---|---|---|
-| 1 | ⟦ДАНІ: з docs/PROBLEMS.md⟧ | | |
+| 1 | Після ввімкнення перевірки сертифіката NGINX повертав 502 на `/api/forecast` з помилкою `unable to get local issuer certificate` | `proxy_ssl_verify_depth` за замовчуванням дорівнює 1, а ланцюжок сертифікатів Open-Meteo довший | Встановлено `proxy_ssl_verify_depth 3` |
+| 2 | Команда `docker` не знаходилася в терміналі редактора, хоча Docker Desktop працював | Docker Desktop встановлено для одного користувача: шлях до `docker.exe` додано в PATH користувача вже після запуску редактора | Перезапуск редактора; для runner, що працює як сервіс, PATH треба перевірити окремо |
+| 3 | `docker exec … grep … /etc/nginx/conf.d/default.conf` у Git Bash шукав файл `C:/Program Files/Git/etc/nginx/…` | Git Bash перетворює аргументи, схожі на шляхи POSIX, на шляхи Windows | Змінна `MSYS_NO_PATHCONV=1` перед командою |

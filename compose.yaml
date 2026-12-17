@@ -1,0 +1,9 @@
+name: weather-dashboard
+
+services:
+  web:
+    image: ${DOCKERHUB_USERNAME:-local}/weather-dashboard:${TAG:-latest}
+    build: .
+    ports:
+      - "8080:80"
+    restart: unless-stopped
