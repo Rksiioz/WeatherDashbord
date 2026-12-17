@@ -124,6 +124,12 @@ Run 49958628458, push коміту `533ed60` (у `celsiusToFahrenheit` приб�
 
 Артефакт `coverage-report` 88 112 Б завантажено попри падіння тестів (`if: !cancelled()` + `reportOnFailure`).
 
+### Запуск 5: виправлення після сценарію 2
+
+Run 49960129771, push комітів `35be27a` і `cdf0001`, 2026-12-17, усі три задачі зелені. Код `app/` ідентичний `6060df8`, тому Build image 5 с (усе з кешу gha).
+test 18 с, publish 18 с, deploy 23 с (checkout 4 с, deploy.sh 13 с: `running: 6060df8…, deploying: cdf0001…`, `Started` → `Healthy` 10,5 с).
+Від push до робочої версії: **71 с** (02:32:24–02:33:35).
+
 ### Холодний проти теплого
 
 | Етап | Холодний | Теплий |
