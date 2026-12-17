@@ -112,6 +112,18 @@ Push у Docker Hub: 10 з 11 шарів `Layer already exists`, надіслан
 deploy.sh: `running: d8decc1…, deploying: 6060df8…` (`.deployed_tag` зберігся завдяки `clean: false`); pull 1 шару 31,61 kB, решта `Already exists`; `Started` → `Healthy` 10,5 с; 04:09:43–04:09:58 за часом машини, 15 с.
 Артефакти: `coverage-report` 88 062 Б, запис збирання buildx 46 900 Б.
 
+### Запуск 4: зламаний модульний тест (сценарій 2)
+
+Run 49958628458, push коміту `533ed60` (у `celsiusToFahrenheit` прибрано `+ 32`), 2026-12-17. Конвеєр червоний за **17 с** (02:21:47–02:22:04).
+
+| Задача | Результат | Тривалість |
+|---|---|---|
+| test | failure: lint OK, `npm run coverage` — 2 failed / 14 passed, build пропущено | 12 с (02:21:51–02:22:03) |
+| publish | skipped | — |
+| deploy | skipped (на `YUKATO` лишився `6060df8`) | — |
+
+Артефакт `coverage-report` 88 112 Б завантажено попри падіння тестів (`if: !cancelled()` + `reportOnFailure`).
+
 ### Холодний проти теплого
 
 | Етап | Холодний | Теплий |
