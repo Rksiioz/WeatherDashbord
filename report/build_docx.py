@@ -32,6 +32,7 @@ CHAPTERS = [
 FONT = "Times New Roman"
 MONO = "Courier New"
 TEXT_WIDTH_CM = 16.5
+MAX_FIG_HEIGHT_CM = 8.0
 
 
 # ---------- citations ----------
@@ -180,6 +181,17 @@ def setup(doc):
         if color is not None:
             rpr.remove(color)
 
+    # Table of contents entries in single spacing so that it fits on one page.
+    from docx.enum.style import WD_STYLE_TYPE
+    for level, indent in ((1, 0), (2, 0.5)):
+        name = f"toc {level}"
+        st = doc.styles[name] if name in [x.name for x in doc.styles] else doc.styles.add_style(name, WD_STYLE_TYPE.PARAGRAPH)
+        st.base_style = doc.styles["Normal"]
+        st.paragraph_format.line_spacing = 1.0
+        st.paragraph_format.space_after = Pt(0)
+        st.paragraph_format.left_indent = Cm(indent)
+        st.paragraph_format.first_line_indent = Cm(0)
+
     # Ask Word to refresh the table of contents and page fields on opening.
     settings = doc.settings.element
     upd = OxmlElement("w:updateFields")
@@ -203,7 +215,7 @@ def heading(doc, text, level, new_page):
 def paragraph(doc, text, title_page=False):
     p = doc.add_paragraph()
     if title_page:
-        para_format(p, WD_ALIGN_PARAGRAPH.CENTER, 0, 1.5)
+        para_format(p, WD_ALIGN_PARAGRAPH.CENTER, 0, 1.15, 0, 6)
     elif re.fullmatch(r"\*Таблиця [\d.]+\*", text):
         para_format(p, WD_ALIGN_PARAGRAPH.RIGHT, 0, 1.5, 6, 0, True)
     elif re.fullmatch(r"\*\*[^*]+\*\*", text):
@@ -237,14 +249,14 @@ def image(doc, rel_path):
     path = os.path.join(REPORT, rel_path)
     img = DocxImage.from_file(path)
     w, h = img.px_width, img.px_height
-    # Wide screenshots take the full text width, tall ones are narrower.
-    width = TEXT_WIDTH_CM if h / w < 0.9 else 10.0
+    # Full text width, but no figure taller than MAX_FIG_HEIGHT_CM.
+    width = min(TEXT_WIDTH_CM, MAX_FIG_HEIGHT_CM * w / h)
     p = doc.add_paragraph()
     para_format(p, WD_ALIGN_PARAGRAPH.CENTER, 0, 1.0, 6, 0, True)
     p.add_run().add_picture(path, width=Cm(width))
 
 
-def table(doc, rows):
+def table(doc, rows, size=13):
     cells = [[c.strip() for c in r.strip().strip("|").split("|")] for r in rows]
     header, body = cells[0], [r for r in cells[2:]]
     t = doc.add_table(rows=1 + len(body), cols=len(header))
@@ -255,7 +267,16 @@ def table(doc, rows):
             cell = t.cell(i, j)
             p = cell.paragraphs[0]
             para_format(p, WD_ALIGN_PARAGRAPH.LEFT if i else WD_ALIGN_PARAGRAPH.CENTER, 0, 1.0)
-            add_inline(p, value, 13, bold=(i == 0))
+            add_inline(p, value, size, bold=(i == 0))
+    if header[0].startswith("№"):
+        # A narrow number column, the rest share the text width.
+        t.autofit = False
+        rest = (TEXT_WIDTH_CM - 1.5) / (len(header) - 1)
+        for j, col in enumerate(t.columns):
+            col.width = Cm(1.5 if j == 0 else rest)
+        for row in t.rows:
+            for j, cell in enumerate(row.cells):
+                cell.width = Cm(1.5 if j == 0 else rest)
     doc.add_paragraph().paragraph_format.space_after = Pt(0)
 
 
@@ -287,7 +308,7 @@ def render(doc, text, first_chapter, title_page=False):
             j = i
             while j < len(lines) and lines[j].strip().startswith("|"):
                 j += 1
-            table(doc, lines[i:j])
+            table(doc, lines[i:j], 12 if title_page else 13)
             i = j - 1
         elif re.match(r"!\[[^\]]*\]\(([^)]+)\)", s):
             image(doc, re.match(r"!\[[^\]]*\]\(([^)]+)\)", s).group(1))
