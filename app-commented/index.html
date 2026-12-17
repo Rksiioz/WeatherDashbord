@@ -1,0 +1,26 @@
+<!--
+  The single HTML page of the single-page application (SPA).
+  Vite uses this file as the entry point: during `vite build` it replaces the
+  <script> tag below with links to the bundled, hashed files in dist/assets/.
+  NGINX returns this same page for every route that is not a real file
+  (try_files ... /index.html), and Vue renders everything inside <div id="app">.
+-->
+<!doctype html>
+<!-- lang="uk": the interface is Ukrainian; screen readers and spell checkers use it. -->
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Tab icon; files from public/ are copied to the site root unchanged. -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Makes the page use the real device width on phones instead of a zoomed-out desktop view. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Погодна панель</title>
+  </head>
+  <body>
+    <!-- Mount point: main.js calls createApp(App).mount('#app').
+         The CI smoke test greps for this exact element to make sure index.html is served. -->
+    <div id="app"></div>
+    <!-- type="module" enables native ES module imports; Vite serves/bundles src/main.js. -->
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,119 @@
+{
+  "results": [
+    {
+      "id": 698740,
+      "name": "Одеса",
+      "latitude": 46.48572,
+      "longitude": 30.74383,
+      "elevation": 50,
+      "feature_code": "PPLA",
+      "country_code": "UA",
+      "admin1_id": 698738,
+      "admin2_id": 12189513,
+      "admin3_id": 13544930,
+      "timezone": "Europe/Kyiv",
+      "population": 1010537,
+      "postcodes": [
+        "65001"
+      ],
+      "country_id": 690791,
+      "country": "Україна",
+      "admin1": "Одеська Область",
+      "admin2": "Odeskyi Raion",
+      "admin3": "Odeska Terytorialna Hromada"
+    },
+    {
+      "id": 5527554,
+      "name": "Одеса",
+      "latitude": 31.84568,
+      "longitude": -102.36764,
+      "elevation": 884,
+      "feature_code": "PPLA2",
+      "country_code": "US",
+      "admin1_id": 4736286,
+      "admin2_id": 5520910,
+      "timezone": "America/Chicago",
+      "population": 114428,
+      "postcodes": [
+        "79760",
+        "79761",
+        "79762",
+        "79763",
+        "79764",
+        "79765",
+        "79766",
+        "79768",
+        "79769"
+      ],
+      "country_id": 6252001,
+      "country": "США",
+      "admin1": "Техас",
+      "admin2": "Ектор"
+    },
+    {
+      "id": 4401659,
+      "name": "Одеса",
+      "latitude": 38.99917,
+      "longitude": -93.95356,
+      "elevation": 285,
+      "feature_code": "PPL",
+      "country_code": "US",
+      "admin1_id": 4398678,
+      "admin2_id": 4394055,
+      "admin3_id": 4409251,
+      "timezone": "America/Chicago",
+      "population": 5178,
+      "postcodes": [
+        "64076"
+      ],
+      "country_id": 6252001,
+      "country": "США",
+      "admin1": "Міссурі",
+      "admin2": "Лафаєтт",
+      "admin3": "Township of Sni-A-Bar"
+    },
+    {
+      "id": 4143946,
+      "name": "Одеса",
+      "latitude": 39.45733,
+      "longitude": -75.66132,
+      "elevation": 18,
+      "feature_code": "PPL",
+      "country_code": "US",
+      "admin1_id": 4142224,
+      "admin2_id": 4143835,
+      "timezone": "America/New_York",
+      "population": 374,
+      "postcodes": [
+        "19730"
+      ],
+      "country_id": 6252001,
+      "country": "США",
+      "admin1": "Делавер",
+      "admin2": "Нью-Касл"
+    },
+    {
+      "id": 5040047,
+      "name": "Одеса",
+      "latitude": 45.25969,
+      "longitude": -96.32894,
+      "elevation": 293,
+      "feature_code": "PPL",
+      "country_code": "US",
+      "admin1_id": 5037779,
+      "admin2_id": 5018364,
+      "admin3_id": 5040052,
+      "timezone": "America/Chicago",
+      "population": 129,
+      "postcodes": [
+        "56276"
+      ],
+      "country_id": 6252001,
+      "country": "США",
+      "admin1": "Міннесота",
+      "admin2": "Біг-Стоун",
+      "admin3": "City of Odessa"
+    }
+  ],
+  "generationtime_ms": 0.35631657
+}
