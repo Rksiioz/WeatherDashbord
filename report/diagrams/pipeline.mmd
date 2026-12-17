@@ -1,20 +1,23 @@
-flowchart LR
+flowchart TB
     push[push / pull request<br/>у main] --> test
 
-    subgraph test[Job test · ubuntu-latest]
+    subgraph test[Задача test · ubuntu-latest]
+        direction LR
         t1[npm ci] --> t2[ESLint] --> t3[Vitest + покриття] --> t4[vite build]
     end
 
     test -- лише push у main --> publish
 
-    subgraph publish[Job publish · ubuntu-latest]
+    subgraph publish[Задача publish · ubuntu-latest]
+        direction LR
         p1[docker build<br/>кеш gha] --> p2[smoke-тест<br/>/healthz, /] --> p3[docker push<br/>:sha, :latest]
     end
 
     publish --> deploy
 
-    subgraph deploy[Job deploy · self-hosted]
+    subgraph deploy[Задача deploy · self-hosted]
+        direction LR
         d1[deploy.sh sha] --> d2{контейнер<br/>healthy?}
         d2 -- так --> ok[записати тег<br/>.deployed_tag]
-        d2 -- ні --> rb[відкат до<br/>попереднього тегу<br/>job = failure]
+        d2 -- ні --> rb[відкат до<br/>попереднього тегу<br/>задача = failure]
     end

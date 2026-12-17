@@ -14,7 +14,7 @@
 
 Загальну схему конвеєра наведено на рис. 2.1.
 
-⟦СКРІНШОТ: схема конвеєра з diagrams/pipeline.mmd → images/fig-2-1-pipeline.png⟧
+![](images/fig-2-1-pipeline.png)
 
 *Рис. 2.1. Схема конвеєра CI/CD*
 
